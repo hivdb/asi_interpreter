@@ -6,14 +6,16 @@
  */
 plugins {
     id 'java-library'
-	id 'org.docstr.gwt' version '1.1.21'
+	id 'org.docstr.gwt' version '2.2.9'
 }
 
 group = 'java.org.fstrf.stanfordAsiInterpreter.resistance'
 version = '1.6.1'
 
-sourceCompatibility = 15
-targetCompatibility = 15
+java {
+    sourceCompatibility = JavaVersion.VERSION_25
+    targetCompatibility = JavaVersion.VERSION_25
+}
 
 description = 'ASI (Algorithm Specification Interface) Interpreter'
 
@@ -90,19 +92,14 @@ copyJavadoc.shouldRunAfter javadoc
 copyJavadoc.shouldRunAfter cleanJavadoc
 
 gwt {
-    gwtVersion = '2.10.0'
+    gwtVersion = '2.12.1'
     logLevel = 'INFO'
     maxHeapSize = "1G"
     minHeapSize = "1G"
-    modules 'org.fstrf.stanfordAsiInterpreter.resistance.Resistance'
+    modules = ['org.fstrf.stanfordAsiInterpreter.resistance.Resistance']
 
-    compiler {
-        style = "PRETTY"
-    }
-
-    jsInteropExports {
-        shouldGenerate = true
-    }
+    style = "PRETTY"
+    generateJsInteropExports = true
 }
 
 import org.apache.tools.ant.filters.*
@@ -123,4 +120,4 @@ task afterCompileGwt(type: Copy) {
     filter(ConcatFilter, append: file('src/resources/exports.js'))
 }
 
-compileGwt.finalizedBy(afterCompileGwt)
+tasks.named('gwtCompile').configure { finalizedBy(afterCompileGwt) }
