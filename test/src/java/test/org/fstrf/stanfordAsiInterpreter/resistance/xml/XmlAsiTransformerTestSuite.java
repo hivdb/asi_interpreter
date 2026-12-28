@@ -35,6 +35,7 @@ public class XmlAsiTransformerTestSuite extends TestSuite {
         suite.addTestSuite(DrugTest.class);
         suite.addTestSuite(RuleTest.class);
         suite.addTestSuite(XMLResultCommentsTest.class);
+        suite.addTestSuite(ExternalEntityTest.class);
         return suite;
     }
 }
