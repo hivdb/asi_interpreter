@@ -40,12 +40,13 @@ import org.fstrf.stanfordAsiInterpreter.resistance.ASIParsingException;
 import org.fstrf.stanfordAsiInterpreter.resistance.definition.Gene;
 import org.xml.sax.EntityResolver;
 import org.xml.sax.InputSource;
+import org.xml.sax.SAXException;
 
 public class XmlAsiTransformer extends BaseXmlAsiTransformer<Node> {
 
     private static final EntityResolver RESOLVER = new EntityResolver() {
         @Override
-        public InputSource resolveEntity(String publicId, String systemId) {
+        public InputSource resolveEntity(String publicId, String systemId) throws SAXException {
             if (systemId.endsWith("/ASI.dtd")) {
                 InputStream in = getClass().getClassLoader().getResourceAsStream("dtd/ASI.dtd");
                 return new InputSource(in);
@@ -62,7 +63,9 @@ public class XmlAsiTransformer extends BaseXmlAsiTransformer<Node> {
                 InputStream in = getClass().getClassLoader().getResourceAsStream("dtd/ASI2.3.dtd");
                 return new InputSource(in);
             }
-            return null;
+            // Returning null would make the parser open the system identifier itself.
+            // Algorithm XML can be user supplied, so only the bundled DTDs are allowed.
+            throw new SAXException("External entities other than the ASI DTDs are not allowed");
         }
     };
 
