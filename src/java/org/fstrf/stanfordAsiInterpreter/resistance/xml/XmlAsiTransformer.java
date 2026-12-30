@@ -106,9 +106,12 @@ public class XmlAsiTransformer extends BaseXmlAsiTransformer<Node> {
         try {
             SAXReader saxReader = new SAXReader(this.validateXml);
             saxReader.setEntityResolver(RESOLVER);
+            // dom4j 2.1+ skips external DTDs when validation is off. Load them, so that RESOLVER always
+            // decides: it supplies the bundled ASI DTDs and rejects everything else.
+            saxReader.setFeature("http://apache.org/xml/features/nonvalidating/load-external-dtd", true);
             doc = saxReader.read(is);
             doc.getDocument().normalize();
-        } catch (DocumentException de) {
+        } catch (DocumentException | SAXException de) {
             throw new ASIParsingException("Not a Stanford resistance analysis XML file", de);
         }
         return doc;
