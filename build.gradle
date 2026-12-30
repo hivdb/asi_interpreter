@@ -103,10 +103,10 @@ import org.apache.tools.ant.filters.*
 
 task afterCompileGwt(type: Copy) {
 	inputs.files 'build.gradle'
-    inputs.files 'build/gwt/out/asijs/asijs.nocache.js'
+    inputs.files 'build/gwt/war/asijs/asijs.nocache.js'
     inputs.files 'src/resources/provide.js'
     inputs.files 'src/resources/exports.js'
-    from 'build/gwt/out/asijs/asijs.nocache.js'
+    from 'build/gwt/war/asijs/asijs.nocache.js'
     into 'dist/'
     rename { String fileName -> 'asi-js.js' }
     filter { line -> line.replaceAll('function provide\\(', 'function dontprovide(') }
@@ -117,4 +117,8 @@ task afterCompileGwt(type: Copy) {
     filter(ConcatFilter, append: file('src/resources/exports.js'))
 }
 
-tasks.named('gwtCompile').configure { finalizedBy(afterCompileGwt) }
+tasks.named('gwtCompile').configure {
+    // afterCompileGwt is skipped without an error if its source is missing
+    doLast { assert file('build/gwt/war/asijs/asijs.nocache.js').exists() }
+    finalizedBy(afterCompileGwt)
+}
