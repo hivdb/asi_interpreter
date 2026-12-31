@@ -33,8 +33,6 @@ import java.util.List;
 import java.util.SortedSet;
 import java.util.TreeSet;
 
-import org.fstrf.stanfordAsiInterpreter.resistance.compatregex.Matcher;
-import org.fstrf.stanfordAsiInterpreter.resistance.compatregex.Pattern;
 import org.fstrf.stanfordAsiInterpreter.resistance.grammar.node.TAminoAcid;
 import org.fstrf.stanfordAsiInterpreter.resistance.grammar.node.TInteger;
 
@@ -44,9 +42,6 @@ public class StringMutationComparator implements MutationComparator<String> {
 	
     private static final String AMINO_ACIDS = new String("ACDEFGHIKLMNPQRSTVWYZdi");
     private static final SortedSet<Character> AMINO_ACIDS_SET = stringToSortedCharacterSet(AMINO_ACIDS);
-    private static final Pattern MUTATION_PATTERN = Pattern.compile("(?:[A-Z]?)(\\d+)([" + AMINO_ACIDS + "]+)");
-    private static final int CODON_GROUP = 1;
-    private static final int AMINO_ACIDS_GROUP = 2;
     
 	/**
 	 * whether or not amino acid sets will be compared on exact matches
@@ -109,7 +104,7 @@ public class StringMutationComparator implements MutationComparator<String> {
     @Override
 	public int compare(String o1, String o2)
     {
-		// This runs for every pair of a rule and a mutation, so it does not use MUTATION_PATTERN
+		// This runs for every pair of a rule and a mutation, so it does not use a regular expression
 		int[] parts1 = findMutation(o1);
 		int[] parts2 = findMutation(o2);
 
@@ -147,7 +142,8 @@ public class StringMutationComparator implements MutationComparator<String> {
 	}
 
 	/**
-	 * Find the codon number and the amino acids of a mutation, as MUTATION_PATTERN does.
+	 * Find the codon number and the amino acids of a mutation, the first match of
+	 * <code>[A-Z]?(\d+)([ACDEFGHIKLMNPQRSTVWYZdi]+)</code>.
 	 *
 	 * @param mutation the String mutation
 	 * @return start of the codon number, start of the amino acids and their end; null if not found
@@ -195,7 +191,7 @@ public class StringMutationComparator implements MutationComparator<String> {
 	}
 
 	/**
-	 * Whether the whole String is a mutation, as MUTATION_PATTERN does.
+	 * Whether the whole String is a mutation: an optional reference amino acid, the codon number and the amino acids.
 	 */
 	private static boolean matchesMutation(String mutation)
 	{
@@ -247,16 +243,16 @@ public class StringMutationComparator implements MutationComparator<String> {
     public String invertMutation(String mutation)
         throws IllegalArgumentException
     {
-        Matcher matcher = MUTATION_PATTERN.matcher(mutation);
-        if(!matcher.find())
+        int[] parts = findMutation(mutation);
+        if(parts == null)
         {
             throw new IllegalArgumentException("Invalid invertMutation paramter: " + mutation);
         }
         
-        SortedSet<Character> foundAcids = stringToSortedCharacterSet(matcher.group(AMINO_ACIDS_GROUP));
+        SortedSet<Character> foundAcids = stringToSortedCharacterSet(mutation.substring(parts[1], parts[2]));
         Collection<Character> notFoundAcids = Sets.difference(AMINO_ACIDS_SET, foundAcids);
         
-        return matcher.group(CODON_GROUP) + collectionToString(notFoundAcids);
+        return mutation.substring(parts[0], parts[1]) + collectionToString(notFoundAcids);
     }
     
 	@Override

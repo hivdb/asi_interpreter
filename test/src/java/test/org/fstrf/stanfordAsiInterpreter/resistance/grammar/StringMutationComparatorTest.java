@@ -35,6 +35,7 @@ import java.util.SortedSet;
 import java.util.TreeSet;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
+import java.util.stream.Collectors;
 
 import org.fstrf.stanfordAsiInterpreter.resistance.grammar.StringMutationComparator;
 
@@ -90,6 +91,20 @@ import junit.framework.TestCase;
 		}
 		for (String m1 : mutations) {
 			assertEquals(m1, pattern.matcher(m1).matches(), this.strictComparator.isMutationValid(m1));
+			Matcher matcher = pattern.matcher(m1);
+			String inverted = null;
+			if (matcher.find()) {
+				SortedSet<Character> others = characters(aminoAcids);
+				others.removeAll(characters(matcher.group(2)));
+				inverted = others.stream().map(String::valueOf).collect(Collectors.joining("", matcher.group(1), ""));
+			}
+			String actual = null;
+			try {
+				actual = this.strictComparator.invertMutation(m1);
+			} catch (IllegalArgumentException e) {
+				assertEquals("Invalid invertMutation paramter: " + m1, e.getMessage());
+			}
+			assertEquals(m1, inverted, actual);
 			for (String m2 : mutations) {
 				Matcher matcher1 = pattern.matcher(m1), matcher2 = pattern.matcher(m2);
 				String message = m1 + ", " + m2;
