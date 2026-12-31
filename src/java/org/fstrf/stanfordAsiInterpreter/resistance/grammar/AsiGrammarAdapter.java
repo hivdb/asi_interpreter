@@ -92,7 +92,13 @@ public class AsiGrammarAdapter<T extends MutationComparator<String>> extends Dep
         this.mutationList = mutationList;
         this.comparator = comparator;
         this.isBooleanResult = true;
-		Collections.sort(this.mutationList, this.comparator);
+		// every rule gets the same list, so it is usually sorted already by the rule before
+		for (int i = 1; i < mutationList.size(); i ++) {
+			if (comparator.compare(mutationList.get(i - 1), mutationList.get(i)) > 0) {
+				Collections.sort(this.mutationList, this.comparator);
+				break;
+			}
+		}
     }
 
 	/**

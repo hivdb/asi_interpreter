@@ -27,6 +27,15 @@ was not intended, designed, or validated to guide patient care.
 
 package test.org.fstrf.stanfordAsiInterpreter.resistance.grammar;
 
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.List;
+import java.util.Random;
+import java.util.SortedSet;
+import java.util.TreeSet;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
+
 import org.fstrf.stanfordAsiInterpreter.resistance.grammar.StringMutationComparator;
 
 import junit.framework.TestCase;
@@ -59,6 +68,58 @@ import junit.framework.TestCase;
 		assertNotSame(new Integer(0), new Integer(this.lenientComparator.compare("Y41L","41P")));
 		assertNotSame(new Integer(0), new Integer(this.lenientComparator.compare("Y41LP","41TL")));
 		assertNotSame(new Integer(0), new Integer(this.lenientComparator.compare("Y41L","Y52L")));
+	}
+
+	/**
+	 * The comparator reads mutations without a regular expression, for speed. It must accept the same
+	 * Strings and give the same order as this pattern.
+	 */
+	public void testSameAsPattern() {
+		String aminoAcids = "ACDEFGHIKLMNPQRSTVWYZdi";
+		Pattern pattern = Pattern.compile("[A-Z]?(\\d+)([" + aminoAcids + "]+)");
+		String[] fixed = {"", "L", "41", "41*", "41L*", "*41L", "YY41L", "4 41L", "41 L", "Y041LL", "4X41L", "41LX", "y41L", "41l"};
+		List<String> mutations = new ArrayList<>(Arrays.asList(fixed));
+		Random random = new Random(41);
+		String chars = "0144" + aminoAcids + "X*y ";
+		for (int i = 0; i < 300; i ++) {
+			StringBuilder text = new StringBuilder(random.nextBoolean() ? "" : "41");
+			for (int j = random.nextInt(6); j >= 0; j --) {
+				text.append(chars.charAt(random.nextInt(i % 2 == 0 ? 8 : chars.length())));
+			}
+			mutations.add(text.toString());
+		}
+		for (String m1 : mutations) {
+			assertEquals(m1, pattern.matcher(m1).matches(), this.strictComparator.isMutationValid(m1));
+			for (String m2 : mutations) {
+				Matcher matcher1 = pattern.matcher(m1), matcher2 = pattern.matcher(m2);
+				String message = m1 + ", " + m2;
+				if (!matcher1.find() || !matcher2.find()) {
+					try {
+						this.strictComparator.compare(m1, m2);
+					} catch (RuntimeException e) {
+						assertEquals("Invalid String formated mutations: " + message, e.getMessage());
+						continue;
+					}
+					fail(message);
+				}
+				int byCodon = Integer.valueOf(matcher1.group(1)).compareTo(Integer.valueOf(matcher2.group(1)));
+				SortedSet<Character> set1 = characters(matcher1.group(2)), set2 = characters(matcher2.group(2));
+				SortedSet<Character> shared = new TreeSet<>(set1);
+				shared.retainAll(set2);
+				int byAminoAcids = set1.toString().compareTo(set2.toString());
+				boolean strictEqual = shared.size() >= Math.min(set1.size(), set2.size());
+				assertEquals(message, byCodon != 0 ? byCodon : strictEqual ? 0 : byAminoAcids, this.strictComparator.compare(m1, m2));
+				assertEquals(message, byCodon != 0 ? byCodon : shared.size() > 0 ? 0 : byAminoAcids, this.lenientComparator.compare(m1, m2));
+			}
+		}
+	}
+
+	private static SortedSet<Character> characters(String text) {
+		SortedSet<Character> set = new TreeSet<>();
+		for (char c : text.toCharArray()) {
+			set.add(c);
+		}
+		return set;
 	}
 
 }

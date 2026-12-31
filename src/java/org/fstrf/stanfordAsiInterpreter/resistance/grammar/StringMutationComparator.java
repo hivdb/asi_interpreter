@@ -109,47 +109,101 @@ public class StringMutationComparator implements MutationComparator<String> {
     @Override
 	public int compare(String o1, String o2)
     {
-		Matcher matcher1=MUTATION_PATTERN.matcher((String) o1);
-		Matcher matcher2=MUTATION_PATTERN.matcher((String) o2);
-		
-		if(!matcher1.find() || !matcher2.find()) {
+		// This runs for every pair of a rule and a mutation, so it does not use MUTATION_PATTERN
+		int[] parts1 = findMutation(o1);
+		int[] parts2 = findMutation(o2);
+
+		if (parts1 == null || parts2 == null) {
 			/*
 			 * if the mutation does not respect the pattern an error occurs
-			 * example of accepted mutations: 41L, Y41L, 41L* 
+			 * example of accepted mutations: 41L, Y41L, 41L*
 			 */
 			throw new RuntimeException("Invalid String formated mutations: " + o1 + ", " + o2);
 		}
-        
-		Integer codon1 = Integer.valueOf(matcher1.group(CODON_GROUP));
-        Integer codon2 = Integer.valueOf(matcher2.group(CODON_GROUP));
-		if (!codon1.equals(codon2)){
+
+		int codon1 = Integer.parseInt(o1.substring(parts1[0], parts1[1]));
+		int codon2 = Integer.parseInt(o2.substring(parts2[0], parts2[1]));
+		if (codon1 != codon2) {
 			// if the codons are different then the mutations are not equal
-			return codon1.compareTo(codon2);
+			return Integer.compare(codon1, codon2);
 		}
-        
-        /*
-         * amino acid collections need to be translated into a sorted character set so
-         * duplicate amino acids can be removed, and so they can be easily evaluated
-         */
-        SortedSet<Character> aminoAcidsSet1 = stringToSortedCharacterSet(matcher1.group(AMINO_ACIDS_GROUP));
-        SortedSet<Character> aminoAcidsSet2 = stringToSortedCharacterSet(matcher2.group(AMINO_ACIDS_GROUP));
-		
-		Collection<Character> intersection = Sets.intersection(aminoAcidsSet1, aminoAcidsSet2);
-		if(!this.strictComparision) {	
-			if (intersection.size()>0) {
+
+		int aminoAcids1 = aminoAcidBits(o1, parts1);
+		int aminoAcids2 = aminoAcidBits(o2, parts2);
+		int numShared = Integer.bitCount(aminoAcids1 & aminoAcids2);
+		if (!this.strictComparision) {
+			if (numShared > 0) {
 				// NOT strictComparison and the two have at least one acid in common, therefore they are equal
 				return 0;
 			}
-		} else {
-			// find the smallest amino acid set size
-			int minSize = ((aminoAcidsSet1.size() <= aminoAcidsSet2.size()) ? aminoAcidsSet1 : aminoAcidsSet2).size();
-			if (intersection.size() >= minSize) {
-			    // strictComparison and the smaller amino acid set is a subset of the other, therefore they are equal 
-				return 0;
-			}
+		} else if (numShared >= Math.min(Integer.bitCount(aminoAcids1), Integer.bitCount(aminoAcids2))) {
+			// strictComparison and the smaller amino acid set is a subset of the other, therefore they are equal
+			return 0;
 		}
-        
-		return aminoAcidsSet1.toString().compareTo(aminoAcidsSet2.toString());
+
+		return stringToSortedCharacterSet(o1.substring(parts1[1], parts1[2])).toString().compareTo(
+			stringToSortedCharacterSet(o2.substring(parts2[1], parts2[2])).toString()
+		);
+	}
+
+	/**
+	 * Find the codon number and the amino acids of a mutation, as MUTATION_PATTERN does.
+	 *
+	 * @param mutation the String mutation
+	 * @return start of the codon number, start of the amino acids and their end; null if not found
+	 */
+	private static int[] findMutation(String mutation)
+	{
+		int length = mutation.length();
+		int start = 0;
+		while (start < length) {
+			if (!isDigit(mutation.charAt(start))) {
+				start ++;
+				continue;
+			}
+			int codonEnd = start;
+			while (codonEnd < length && isDigit(mutation.charAt(codonEnd))) {
+				codonEnd ++;
+			}
+			int end = codonEnd;
+			while (end < length && AMINO_ACIDS.indexOf(mutation.charAt(end)) > -1) {
+				end ++;
+			}
+			if (end > codonEnd) {
+				return new int[] {start, codonEnd, end};
+			}
+			start = codonEnd;
+		}
+		return null;
+	}
+
+	private static boolean isDigit(char c)
+	{
+		return c >= '0' && c <= '9';
+	}
+
+	/**
+	 * The amino acids of a mutation as bits of an int; AMINO_ACIDS has fewer than 32 characters.
+	 */
+	private static int aminoAcidBits(String mutation, int[] parts)
+	{
+		int bits = 0;
+		for (int i = parts[1]; i < parts[2]; i ++) {
+			bits |= 1 << AMINO_ACIDS.indexOf(mutation.charAt(i));
+		}
+		return bits;
+	}
+
+	/**
+	 * Whether the whole String is a mutation, as MUTATION_PATTERN does.
+	 */
+	private static boolean matchesMutation(String mutation)
+	{
+		int[] parts = findMutation(mutation);
+		if (parts == null || parts[2] != mutation.length()) {
+			return false;
+		}
+		return parts[0] == 0 || (parts[0] == 1 && mutation.charAt(0) >= 'A' && mutation.charAt(0) <= 'Z');
 	}
 
 	/**
@@ -170,7 +224,7 @@ public class StringMutationComparator implements MutationComparator<String> {
             mutation.append(aminoAcid.toString().trim());
         }
         
-        if(!MUTATION_PATTERN.matcher(mutation.toString()).matches())
+        if(!matchesMutation(mutation.toString()))
         {
             throw new IllegalArgumentException("Invalid createMutation paramters: " 
                 + codonNumber + ", " + aminoAcidCollection);
@@ -207,7 +261,7 @@ public class StringMutationComparator implements MutationComparator<String> {
     
 	@Override
     public boolean isMutationValid(String mutation) {
-    	return MUTATION_PATTERN.matcher(mutation.toString()).matches();
+    	return matchesMutation(mutation.toString());
     }
     
 	@Override
