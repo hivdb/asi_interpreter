@@ -146,7 +146,9 @@ public class StringMutationComparator implements MutationComparator<String> {
 	 * <code>[A-Z]?(\d+)([ACDEFGHIKLMNPQRSTVWYZdi]+)</code>.
 	 *
 	 * @param mutation the String mutation
-	 * @return start of the codon number, start of the amino acids and their end; null if not found
+	 * @return three indexes into the String, not codon numbers: where the digits of the codon number
+	 * begin, where the amino acids begin, and where they end (exclusive). For "RT41L" these are
+	 * 2, 4 and 5. Null if there is no mutation in the String.
 	 */
 	private static int[] findMutation(String mutation)
 	{
