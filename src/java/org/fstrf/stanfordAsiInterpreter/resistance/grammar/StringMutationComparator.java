@@ -147,8 +147,8 @@ public class StringMutationComparator implements MutationComparator<String> {
 	 *
 	 * @param mutation the String mutation
 	 * @return three indexes into the String, not codon numbers: where the digits of the codon number
-	 * begin, where the amino acids begin, and where they end (exclusive). For "RT41L" these are
-	 * 2, 4 and 5. Null if there is no mutation in the String.
+	 * begin, where the amino acids begin, and where they end (exclusive). For "M41L" these are
+	 * 1, 3 and 4. Null if there is no mutation in the String.
 	 */
 	private static int[] findMutation(String mutation)
 	{
